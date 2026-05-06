@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Система управления запасами</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body { background: #f7f9fc; }
+        .container { margin-top: 30px; }
+        .card { margin-bottom: 20px; }
+        .table thead th { background: #e9ecef; }
+        .alert-area { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+
+        .abc-A { background-color: #ffcccc; font-weight: bold; }   /* красный */
+        .abc-B { background-color: #fff0b3; font-weight: bold; }   /* жёлтый */
+        .abc-C { background-color: #ccffcc; font-weight: bold; }   /* зелёный */
+
+        .xyz-X { background-color: #cce5ff; font-weight: bold; }   /* голубой */
+        .xyz-Y { background-color: #e0ccff; font-weight: bold; }   /* сиреневый */
+        .xyz-Z { background-color: #f2f2f2; font-weight: bold; }   /* серый */
+    </style>
+</head>
+
+<body>
+<script>
+    console.log("HTML загружен");
+    console.log("Текущий путь:", window.location.pathname);
+</script>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="#">Система управления запасами</a>
+
+        <div class="d-flex">
+            <button class="btn btn-light me-2" onclick="runAnalytics()">Аналитика</button>
+            <button class="btn btn-warning" onclick="generateRecommendations()">Рекомендации</button>
+        </div>
+    </div>
+</nav>
+
+<!-- Отступ -->
+<div style="height: 70px;"></div>
+
+
+<div class="alert-area" id="alertArea"></div>
+
+<div class="container">
+    <!-- <h1 class="mb-4">Система управления запасами компании</h1> -->
+
+    <!-- Вкладки -->
+    <ul class="nav nav-tabs" id="mainTabs">
+        <li class="nav-item">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-import">Загрузка данных</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-products">Товары</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sales">Продажи</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-analytics">Аналитика</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-recommendations">Рекомендации</button>
+        </li>
+    </ul>
+
+    <div class="tab-content mt-4">
+
+        <!-- Загрузка данных -->
+        <div class="tab-pane fade show active" id="tab-import">
+            <div class="card">
+                <div class="card-header">Загрузка товаров</div>
+                <div class="card-body">
+                    <input type="file" id="productsFile" class="form-control mb-2">
+                    <button class="btn btn-primary" onclick="uploadProducts()">Загрузить товары</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Загрузка продаж</div>
+                <div class="card-body">
+                    <input type="file" id="salesFile" class="form-control mb-2">
+                    <button class="btn btn-primary" onclick="uploadSales()">Загрузить продажи</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Товары -->
+        <div class="tab-pane fade" id="tab-products">
+            <div class="card">
+                <div class="card-header">Список товаров</div>
+                <div class="card-body">
+                    <button class="btn btn-secondary mb-3" onclick="fillBrandFilter(); loadProducts()">Обновить</button>
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <input id="productSearch" type="text" class="form-control" placeholder="Поиск по названию..." oninput="applyProductFilters()">
+                        </div>
+
+                        <div class="col-md-3">
+                            <select id="brandFilter" class="form-select" onchange="applyProductFilters()">
+                                <option value="">Все бренды</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-2">
+                            <button class="btn btn-secondary w-100" onclick="resetProductFilters()">Сбросить</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="productsTable">
+                            <thead>
+                            <tr>
+                                <th data-field="id" data-label="ID" onclick="sortProducts('id')">ID</th>
+                                <th data-field="article" data-label="Артикул" onclick="sortProducts('article')">Артикул</th>
+                                <th data-field="name" data-label="Наименование" onclick="sortProducts('name')">Наименование</th>
+                                <th data-field="brand" data-label="Бренд" onclick="sortProducts('brand')">Бренд</th>
+                                <th data-field="price" data-label="Цена" onclick="sortProducts('price')">Цена</th>
+                                <th data-field="stock" data-label="Остаток" onclick="sortProducts('stock')">Остаток</th>
+                                <th>Габариты</th>
+                                <th>Вес</th>
+                            </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <nav>
+                            <ul class="pagination" id="productsPagination"></ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Продажи -->
+        <div class="tab-pane fade" id="tab-sales">
+            <div class="card">
+                <div class="card-header">История продаж</div>
+                <div class="card-body">
+                    <button class="btn btn-secondary mb-3" onclick="loadSales()">Обновить</button>
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <input id="salesSearch" type="text" class="form-control"
+                                   placeholder="Поиск по названию..." oninput="applySalesFilters()">
+                        </div>
+
+                        <div class="col-md-3">
+                            <select id="salesMonthFilter" class="form-select" onchange="applySalesFilters()">
+                                <option value="">Все месяцы</option>
+                                <option value="Январь">Январь</option>
+                                <option value="Февраль">Февраль</option>
+                                <option value="Март">Март</option>
+                                <option value="Апрель">Апрель</option>
+                                <option value="Май">Май</option>
+                                <option value="Июнь">Июнь</option>
+                                <option value="Июль">Июль</option>
+                                <option value="Август">Август</option>
+                                <option value="Сентябрь">Сентябрь</option>
+                                <option value="Октябрь">Октябрь</option>
+                                <option value="Ноябрь">Ноябрь</option>
+                                <option value="Декабрь">Декабрь</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-2">
+                            <button class="btn btn-secondary w-100" onclick="resetSalesFilters()">Сбросить</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="salesTable">
+                            <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Товар</th>
+                                <th>Наименование</th>
+                                <th>Месяц</th>
+                                <th>Количество</th>
+                                <th>Закупочная стоимость</th>
+                            </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <nav>
+                            <ul class="pagination" id="salesPagination"></ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Аналитика -->
+        <div class="tab-pane fade" id="tab-analytics">
+            <div class="card">
+                <div class="card-header">Результаты аналитики</div>
+                <div class="card-body">
+                    <button class="btn btn-secondary mb-3" onclick="loadAnalytics()">Обновить</button>
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="analyticsTable">
+                            <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Товар</th>
+                                <th data-field="abc_class" data-label="ABC" onclick="sortAnalytics('abc_class')">ABC</th>
+                                <th data-field="xyz_class" data-label="XYZ" onclick="sortAnalytics('xyz_class')">XYZ</th>
+                                <th data-field="mean_demand" data-label="Средний спрос" onclick="sortAnalytics('mean_demand')">Средний спрос</th>
+                                <th data-field="std_demand" data-label="Ст. отклонение" onclick="sortAnalytics('std_demand')">Ст. отклонение</th>
+                                <th data-field="safety_stock" data-label="Страховой запас" onclick="sortAnalytics('safety_stock')">Страховой запас</th>
+                                <th data-field="reorder_point" data-label="Точка заказа" onclick="sortAnalytics('reorder_point')">Точка заказа</th>
+                            </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <nav>
+                            <ul class="pagination" id="analyticsPagination"></ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Рекомендации -->
+        <div class="tab-pane fade" id="tab-recommendations">
+            <div class="card">
+                <div class="card-header">Рекомендации по закупке</div>
+                <div class="card-body">
+                    <button class="btn btn-secondary mb-3" onclick="fillRecBrandFilter()" onclick="loadRecommendations()">Обновить</button>
+                    <select id="recBrandFilter" class="form-select" onchange="applyRecFilters()">
+                        <option value="">Все бренды</option>
+                    </select>
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="recTable">
+                            <thead>
+                                <tr>
+                                    <th>Товар</th>
+                                    <th>Бренд</th>
+                                    <th data-field="recommended_qty" data-label="Рекомендуемое кол-во" onclick="sortRecs('recommended_qty')">
+                                        Рекомендуемое кол-во
+                                    </th>
+                                    <th data-field="created_at" data-label="Дата" onclick="sortRecs('created_at')">
+                                        Дата
+                                    </th>
+                                    <th>Статус</th>
+                                    <th>Действие</th>
+                                </tr>
+                            </thead>
+
+                            <tbody></tbody>
+                        </table>
+                        <nav>
+                            <ul class="pagination" id="recPagination"></ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>

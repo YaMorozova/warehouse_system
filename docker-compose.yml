@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  warehouse-backend:
+    build: .
+    container_name: warehouse-backend
+    ports:
+      - "8080:8080"
+    volumes:
+      # Для сохранения базы данных между перезапусками
+      - ./data:/app/data
+    environment:
+      - DATABASE_URL=sqlite:///./warehouse.db
+    restart: unless-stopped
+    networks:
+      - warehouse-network
+
+  warehouse-frontend:
+    image: nginx:alpine
+    container_name: warehouse-frontend
+    ports:
+      - "80:80"
+      - "5500:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - warehouse-backend
+    restart: unless-stopped
+    networks:
+      - warehouse-network
+
+networks:
+  warehouse-network:
+    driver: bridge

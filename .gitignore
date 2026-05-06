@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# База данных
+warehouse.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Docker
+data/
+uploads/
+
+# Логи
+*.log
+
+# Системные файлы
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+
+# Environment variables
+.env
+.env.local
+
+# Frontend
+node_modules/
+npm-debug.log*
